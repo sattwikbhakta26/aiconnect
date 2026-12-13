@@ -8,9 +8,16 @@ import type { ToolCall, ToolDefinition } from '../types.ts';
 
 export type ApprovalMode = 'ask' | 'auto' | 'trust';
 
-// What a rule does with the calls it matches. `ask` shows a card in every mode, Trust and Auto included, and `deny`
-// refuses the call in every mode.
-export type ApprovalEffect = 'allow' | 'ask' | 'deny';
+// What a rule does with the calls it matches. `ask`, `verify` and `cosign` hold a call back in every mode, Trust and
+// Auto included, and `deny` refuses the call in every mode. A rule may ask for both `verify` and `cosign` on one call.
+export type ApprovalEffect =
+  | 'allow'
+  | 'ask'
+  | 'deny'
+  | 'verify'
+  | 'cosign'
+  | readonly ['verify', 'cosign']
+  | readonly ['cosign', 'verify'];
 
 export interface ApprovalRule {
   // The tool's name, a name where `*` stands for any characters such as `delete_*`, or a regular expression.
@@ -37,9 +44,10 @@ export type ApprovalSetting = ApprovalMode | ApprovalPolicy;
 // for the conversation, the tool's read only annotation, the mode, or a tool the model was not offered.
 export type ApprovalReason = 'rule' | 'kind' | 'readOnly' | 'mode' | 'notOffered';
 
-// What the conversation does with one call: run it, show a card, ask the classifier, or refuse it.
+// What the conversation does with one call: run it, show a card, ask the classifier, refuse it, or require a second
+// factor, a second person, or both.
 export interface ApprovalDecision {
-  verdict: 'run' | 'ask' | 'classify' | 'deny';
+  verdict: 'run' | 'ask' | 'classify' | 'deny' | 'verify' | 'cosign' | 'verifyAndCosign';
   reason: ApprovalReason;
 }
 

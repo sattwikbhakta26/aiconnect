@@ -264,3 +264,16 @@ test('a blocked call the visitor allows anyway runs once with its arguments, the
   assert.deepEqual(result, { role: 'tool', toolCallId: 'o1_allowed', name: 'place_order',
     content: 'place_order done' });
 });
+
+test('verify, cosign and combined rules fail closed in the gate without showing a card or running the tool',
+  async () => {
+    for (const effect of ['verify', 'cosign', ['verify', 'cosign']] as const) {
+      const { tools, ran } = bookshop();
+      const { session, requests } = playedSession([calling(ORDER), says('Not allowed.')]);
+      const { approval, cards } = answering({ mode: 'trust', rules: [{ tool: 'place_order', effect }] });
+      await runConversation({ session, tools, messages: QUESTION, approval });
+      assert.equal(ran.length, 0);
+      assert.equal(cards.length, 0);
+      assert.equal(requests[1].messages.at(-1)?.content, DENIED);
+    }
+  });

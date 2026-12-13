@@ -120,16 +120,25 @@ export async function gateToolCall(context: GateContext, call: ToolCall): Promis
   const tool = context.offered.find((definition) => definition.name === call.name);
   const policy = policyNow(context.approval, memory);
   const decision = decideApproval({ call, tool, policy, approvedKinds: memory.approvedKinds });
-  if (decision.verdict === 'run') {
-    return null;
-  }
-  if (decision.verdict === 'deny' || !tool) {
+  if (!tool) {
     return DENIED;
   }
-  if (decision.verdict === 'classify') {
-    return classify(context, call, tool);
+  switch (decision.verdict) {
+    case 'run':
+      return null;
+    case 'deny':
+      return DENIED;
+    case 'classify':
+      return classify(context, call, tool);
+    case 'ask': {
+      const reason = decision.reason === 'rule' ? 'rule' : 'mode';
+      const fellBack = reason === 'mode' && memory.fellBack;
+      return askVisitor(context, { call, tool, reason, fellBack, signal: context.signal });
+    }
+    // Second factor and cosign flows land in later issues; fail closed until they are wired into the gate.
+    case 'verify':
+    case 'cosign':
+    case 'verifyAndCosign':
+      return DENIED;
   }
-  const reason = decision.reason === 'rule' ? 'rule' : 'mode';
-  const fellBack = reason === 'mode' && memory.fellBack;
-  return askVisitor(context, { call, tool, reason, fellBack, signal: context.signal });
 }
